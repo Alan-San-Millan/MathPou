@@ -40,32 +40,37 @@ function basePulses(): Pulse[] {
   return Array.from({ length: BASE_PULSES }, emptyPulse)
 }
 
+const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉'
+// Índice en subíndice Unicode para mensajes de texto plano (t₁₀, A₃…).
+function sub(n: number): string {
+  return String(n).replace(/\d/g, (d) => SUBSCRIPTS[Number(d)])
+}
+
+// Los pulsos van encadenados: el pulso 1 trae t0, tf y A; desde el 2 solo tf y A, y su ti es el tf
+// del último pulso válido. Un pulso incompleto se salta y el siguiente sigue la cadena.
 function parsePulses(pulses: Pulse[]): { valid: ValidPulse[]; ignored: number[]; error?: string } {
   const valid: ValidPulse[] = []
   const ignored: number[] = []
   for (const [index, pulse] of pulses.entries()) {
     const k = index + 1
-    const fields = [pulse.ti, pulse.tf, pulse.amp].map((value) => value.trim())
+    const first = index === 0
+    const fields = (first ? [pulse.ti, pulse.tf, pulse.amp] : [pulse.tf, pulse.amp]).map((value) => value.trim())
     const filled = fields.filter((value) => value !== '').length
-    if (filled === 0) continue
-    if (filled < 3) {
+    if (filled === 0 && !first) continue
+    if (filled < fields.length) {
+      if (first) return { valid, ignored, error: 'El pulso 1 necesita t₀, t₁ y su amplitud A₁.' }
       ignored.push(k)
       continue
     }
-    const [ti, tf, amp] = fields.map(Number)
-    if ([ti, tf, amp].some((value) => !Number.isFinite(value))) {
+    const numbers = fields.map(Number)
+    if (numbers.some((value) => !Number.isFinite(value))) {
       return { valid, ignored, error: `El pulso ${k} tiene valores no numéricos.` }
     }
+    const ti = first ? numbers[0] : valid[valid.length - 1].tf
+    const [tf, amp] = numbers.slice(-2)
     if (tf <= ti) {
-      return { valid, ignored, error: `En el pulso ${k}, tf (${tf}) debe ser mayor que ti (${ti}).` }
-    }
-    const previous = valid[valid.length - 1]
-    if (previous && ti < previous.tf) {
-      return {
-        valid,
-        ignored,
-        error: `El ti del pulso ${k} (${ti}) no puede ser menor que el tf del pulso ${previous.k} (${previous.tf}).`,
-      }
+      const from = first ? 't₀' : `t${sub(valid[valid.length - 1].k)}`
+      return { valid, ignored, error: `t${sub(k)} (${tf}) debe ser mayor que ${from} (${ti}).` }
     }
     valid.push({ k, ti, tf, amp })
   }
@@ -250,7 +255,7 @@ export function TimeDomainPage() {
       return
     }
     if (!valid.length) {
-      setError('Llena ti, tf y A en al menos un pulso.')
+      setError('Llena t₀, t₁ y A₁ en el pulso 1.')
       return
     }
     const ignoredNotice = ignored.length
@@ -329,7 +334,8 @@ export function TimeDomainPage() {
               </p>
               <h1>Análisis de Fourier en el dominio del tiempo</h1>
               <p className="mp-lede">
-                Define cada pulso con su tiempo inicial t<sub>i</sub>, tiempo final t<sub>f</sub> y amplitud A.
+                Define los instantes t₀, t₁, t₂, … y la amplitud A<sub>k</sub> de cada pulso, que va de t<sub>k−1</sub>{' '}
+                a t<sub>k</sub>.
                 La vista previa dibuja la escalera; el servidor calcula el periodo T y ω₀.
               </p>
             </div>
@@ -349,10 +355,10 @@ export function TimeDomainPage() {
               <span>Parámetros de la señal</span>
             </div>
             <p className="section-help">
-              Solo se usan los pulsos con t<sub>i</sub>, t<sub>f</sub> y A llenos; no hace falta llenar los{' '}
-              {BASE_PULSES}. El t<sub>i</sub> de un pulso no puede ser menor que el t<sub>f</sub> del anterior; si
-              queda un hueco entre pulsos, la señal vale 0 ahí. El periodo va del primer t<sub>i</sub> al último
-              t<sub>f</sub>.
+              El pulso 1 va de t₀ a t₁; el pulso k va de t<sub>k−1</sub> a t<sub>k</sub>, así que desde el pulso 2
+              solo pides t<sub>k</sub> y A<sub>k</sub>. No hace falta llenar los {BASE_PULSES}; un pulso incompleto
+              se ignora y el siguiente continúa desde el último pulso válido. Para un tramo en 0 usa A = 0. El
+              periodo va de t₀ al último t<sub>k</sub>.
             </p>
             <div id="inputs-container">
               <div id="inputs-list" className="pulse-inputs">
@@ -372,23 +378,25 @@ export function TimeDomainPage() {
                       ) : null}
                     </legend>
                     <div className="pulse-fields">
-                      <div className="input-group">
-                        <label htmlFor={`ti-${pulse.id}`}>
-                          <i className="uil uil-clock" aria-hidden="true" /> Tiempo inicial t<sub>i</sub>
-                        </label>
-                        <input
-                          id={`ti-${pulse.id}`}
-                          type="number"
-                          className="tiempo"
-                          value={pulse.ti}
-                          onChange={(e) => updatePulse(pulse.id, 'ti', e.target.value)}
-                          placeholder="Inicio"
-                          step="0.1"
-                        />
-                      </div>
+                      {index === 0 ? (
+                        <div className="input-group">
+                          <label htmlFor={`ti-${pulse.id}`}>
+                            <i className="uil uil-clock" aria-hidden="true" /> t₀
+                          </label>
+                          <input
+                            id={`ti-${pulse.id}`}
+                            type="number"
+                            className="tiempo"
+                            value={pulse.ti}
+                            onChange={(e) => updatePulse(pulse.id, 'ti', e.target.value)}
+                            placeholder="Inicio"
+                            step="0.1"
+                          />
+                        </div>
+                      ) : null}
                       <div className="input-group">
                         <label htmlFor={`tf-${pulse.id}`}>
-                          <i className="uil uil-clock" aria-hidden="true" /> Tiempo final t<sub>f</sub>
+                          <i className="uil uil-clock" aria-hidden="true" /> t<sub>{index + 1}</sub>
                         </label>
                         <input
                           id={`tf-${pulse.id}`}
@@ -402,7 +410,7 @@ export function TimeDomainPage() {
                       </div>
                       <div className="input-group">
                         <label htmlFor={`amp-${pulse.id}`}>
-                          <i className="uil uil-chart-growth" aria-hidden="true" /> Amplitud A
+                          <i className="uil uil-chart-growth" aria-hidden="true" /> Amplitud A<sub>{index + 1}</sub>
                         </label>
                         <input
                           id={`amp-${pulse.id}`}
@@ -497,12 +505,8 @@ export function TimeDomainPage() {
                     <>
                       <tr>
                         <th>Pulso</th>
-                        <th>
-                          t<sub>i</sub>
-                        </th>
-                        <th>
-                          t<sub>f</sub>
-                        </th>
+                        <th>Inicio</th>
+                        <th>Fin</th>
                         <th>Amplitud</th>
                         <th>Ancho o duración</th>
                       </tr>
@@ -511,7 +515,9 @@ export function TimeDomainPage() {
                           <td>Pulso {pulse.k}</td>
                           <td>{pulse.ti}</td>
                           <td>{pulse.tf}</td>
-                          <td>A = {pulse.amp}</td>
+                          <td>
+                            A<sub>{pulse.k}</sub> = {pulse.amp}
+                          </td>
                           <td>{(pulse.tf - pulse.ti).toFixed(2)}</td>
                         </tr>
                       ))}
@@ -601,24 +607,21 @@ export function TimeDomainPage() {
               </div>
               <ul>
                 <li>
+                  <strong>t₀, t₁, t₂, …</strong> son los instantes donde cambia la señal, como en la figura. El pulso
+                  1 pide t₀ y t₁; desde el pulso 2 solo se pide t<sub>k</sub>, que debe ser mayor que el anterior.
+                </li>
+                <li>
                   <strong>
-                    t<sub>i</sub>
+                    A<sub>k</sub>
                   </strong>{' '}
-                  es donde inicia el pulso y{' '}
-                  <strong>
-                    t<sub>f</sub>
-                  </strong>{' '}
-                  donde termina (t<sub>f</sub> &gt; t<sub>i</sub>).
+                  es la amplitud del pulso k, entre t<sub>k−1</sub> y t<sub>k</sub>.
                 </li>
                 <li>
-                  <strong>A</strong> es la amplitud del pulso entre t<sub>i</sub> y t<sub>f</sub>.
+                  Los pulsos quedan pegados; para que la señal valga 0 en un tramo, agrega un pulso con A = 0.
                 </li>
                 <li>
-                  El t<sub>i</sub> de un pulso no puede ser menor que el t<sub>f</sub> del anterior. Si hay un hueco
-                  entre pulsos, ahí la señal vale 0.
-                </li>
-                <li>
-                  Un pulso solo se usa si tiene los tres campos llenos. Puedes agregar hasta {MAX_PULSES} pulsos.
+                  Un pulso solo se usa si tiene sus campos llenos; si uno queda incompleto se salta y el siguiente
+                  continúa la cadena. Puedes agregar hasta {MAX_PULSES} pulsos.
                 </li>
               </ul>
             </div>

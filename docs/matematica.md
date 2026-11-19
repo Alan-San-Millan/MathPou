@@ -26,11 +26,14 @@ Cada pantalla del lab mira esa historia desde un ángulo distinto: primero la fo
 
 Una señal de **pulsos a tramos constantes** (escalera):
 
-Hay 4 pulsos de base (se pueden agregar hasta 10). Cada pulso tiene:
+Hay 4 pulsos de base (se pueden agregar hasta 10). Los pulsos van **encadenados**:
 
-- tiempo inicial **tᵢ**, tiempo final **t_f** (con **t_f > tᵢ**) y amplitud **A**.
+- el pulso 1 pide **t₀**, **t₁** y su amplitud **A₁**;
+- el pulso k solo pide **tₖ** y **Aₖ**; va de **tₖ₋₁** a **tₖ**.
 
-Solo cuentan los pulsos con los tres campos llenos; los incompletos se ignoran con un aviso. El **tᵢ** de un pulso no puede ser menor que el **t_f** del anterior; si queda un hueco, la señal vale 0 en él. Internamente se arma la matriz del API **[[0, t₀], [A₁, t₁], …]** con **t₀** = primer **tᵢ** y los huecos como tramos de amplitud 0.
+Cada **tₖ** debe ser mayor que el instante anterior. Los nombres son fijos por tarjeta: si el pulso 3 se salta, el 4 sigue llamándose t₄. Un pulso incompleto se ignora con un aviso y el siguiente continúa desde el último pulso válido. Como no hay huecos, un tramo en 0 se arma con un pulso de **A = 0**. Internamente se arma la matriz del API **[[0, t₀], [A₁, t₁], …]**.
+
+La tabla de coeficientes se puede descargar en Excel (.xlsx) con T, ω₀, a₀, n y las columnas n, aₙ, bₙ, Aₙ, φₙ.
 
 ### Periodo y frecuencia
 

@@ -431,3 +431,27 @@
   width: 100%;
   accent-color: #d00000;
 }
+
+.coefficients-actions {
+  margin: 0 0 0.75rem;
+}
+
+.expression-actions {
+  margin: 0 0 0.5rem;
+}
+
+.math-term {
+  display: inline-block;
+  white-space: pre;
+}
+
+.math-series--all {
+  align-items: flex-start;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.math-series--all > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
