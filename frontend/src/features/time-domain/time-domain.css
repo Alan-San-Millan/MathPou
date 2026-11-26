@@ -455,3 +455,58 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+.spectrum-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--mp-ink-soft);
+}
+
+.spectrum-range-title {
+  font-weight: 700;
+  color: var(--mp-primary);
+}
+
+.spectrum-range input {
+  width: 6rem;
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-surface);
+  font: inherit;
+}
+
+.spectrum-range .btn {
+  min-height: 40px;
+}
+
+.spectrum-range-note {
+  color: var(--mp-muted);
+}
+
+.math-tex {
+  display: block;
+  font-family: inherit;
+}
+
+.math-tex .katex-display {
+  margin: 0.35rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.1rem 0;
+}
+
+.coefficient-step {
+  margin-top: 0.85rem;
+}
+
+.coefficient-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  color: var(--mp-primary);
+}

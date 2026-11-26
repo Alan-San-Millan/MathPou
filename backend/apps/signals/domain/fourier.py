@@ -110,6 +110,9 @@ def calculate_signal_data(matriz=None):
     }
 
 
+PHASE_TOLERANCE = 1e-9
+
+
 def reconstruct_pulse_signal(matriz, harmonics, periods=4, num_samples=4000):
     """Serie truncada de un tren de pulsos, mismas fórmulas que tren_n_pulsos.m.
 
@@ -149,6 +152,10 @@ def reconstruct_pulse_signal(matriz, harmonics, periods=4, num_samples=4000):
 
     an_arr = np.array(an_values)
     bn_arr = np.array(bn_values)
+    magnitudes = np.sqrt(an_arr**2 + bn_arr**2)
+    phi = -np.arctan2(bn_arr, an_arr)
+    # Un armónico que no existe (Aₙ ≈ 0, solo ruido de redondeo) no tiene fase: se fija en 0 para no pintar ±π.
+    phi[magnitudes < PHASE_TOLERANCE * max(1.0, float(np.max(np.abs(A))))] = 0.0
     return {
         "time": [float(v) for v in t],
         "signal": [float(v) for v in f],
@@ -156,8 +163,8 @@ def reconstruct_pulse_signal(matriz, harmonics, periods=4, num_samples=4000):
         "an": an_values,
         "bn": bn_values,
         # Forma amplitud-fase como pulso_basico.m: Aₙ = √(aₙ² + bₙ²), φₙ = −atan2(bₙ, aₙ).
-        "magnitudes": [float(v) for v in np.sqrt(an_arr**2 + bn_arr**2)],
-        "phi": [float(v) for v in -np.arctan2(bn_arr, an_arr)],
+        "magnitudes": [float(v) for v in magnitudes],
+        "phi": [float(v) for v in phi],
     }
 
 

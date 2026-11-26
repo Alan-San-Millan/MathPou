@@ -140,3 +140,48 @@
     grid-template-columns: 1fr;
   }
 }
+
+.examples-page .formula .katex-display {
+  margin: 0;
+}
+
+.examples-page .example-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--mp-muted);
+}
+
+.examples-page .example-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.9rem;
+  color: var(--mp-ink-soft);
+}
+
+.examples-page .example-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.examples-page .example-controls input[type='number'] {
+  width: 5.5rem;
+  min-height: 38px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-surface);
+  font: inherit;
+}
+
+.examples-page .example-terms {
+  flex: 1 1 12rem;
+}
+
+.examples-page .example-terms input[type='range'] {
+  flex: 1;
+  accent-color: #0f766e;
+}

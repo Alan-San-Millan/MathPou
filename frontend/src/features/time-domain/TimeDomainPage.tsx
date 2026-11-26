@@ -1,12 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { postPulse, type Reconstruction } from '../../shared/api/client'
 import { SignalExpression } from './SignalExpression'
+import { attachSpectrumPlot } from './spectrumPlot'
 import { attachTimeDomainPlot, IDEAL_COLOR, RECONSTRUCTION_COLOR } from './timeDomainPlot'
 import './time-domain.css'
 
 type Pulse = { id: number; ti: string; tf: string; amp: string }
 type ValidPulse = { k: number; ti: number; tf: number; amp: number }
 type Series = { time: number[]; signal: number[] }
+type Spectrum = { n: number[]; amplitude: number[]; phase: number[] }
+
+// Espectros de n = 0 a `count`: en n = 0 va el nivel de continua |a₀/2| con fase 0; luego Aₙ y φₙ del servidor.
+function buildSpectrum(rec: Reconstruction, count: number, from: number, to: number): Spectrum {
+  const n: number[] = []
+  const amplitude: number[] = []
+  const phase: number[] = []
+  for (let k = Math.max(0, from); k <= Math.min(count, to); k++) {
+    n.push(k)
+    amplitude.push(k === 0 ? Math.abs(rec.a0 / 2) : rec.magnitudes[k - 1])
+    phase.push(k === 0 ? 0 : rec.phi[k - 1])
+  }
+  return { n, amplitude, phase }
+}
 
 const DEFAULT_HARMONICS = '50'
 const MAX_HARMONICS = 3000
@@ -136,6 +151,8 @@ export function TimeDomainPage() {
   const [busy, setBusy] = useState(false)
   const [harmonics, setHarmonics] = useState(DEFAULT_HARMONICS)
   const [liveHarmonics, setLiveHarmonics] = useState(0)
+  const [spectrumFrom, setSpectrumFrom] = useState('')
+  const [spectrumTo, setSpectrumTo] = useState('')
   const [result, setResult] = useState<{
     T: number
     w0: number
@@ -150,6 +167,42 @@ export function TimeDomainPage() {
   const idealRef = useRef<Series | null>(null)
   const reconstructionRef = useRef<Series | null>(null)
   const plotsRef = useRef<{ redraw: () => void; remove: () => void }[]>([])
+  const amplitudeHost = useRef<HTMLDivElement | null>(null)
+  const phaseHost = useRef<HTMLDivElement | null>(null)
+  const spectrumRef = useRef<Spectrum | null>(null)
+  const spectrumPlotsRef = useRef<{ redraw: () => void; remove: () => void }[]>([])
+
+  useEffect(() => {
+    if (!amplitudeHost.current || !phaseHost.current) return undefined
+    const amplitude = () => (spectrumRef.current ? { n: spectrumRef.current.n, values: spectrumRef.current.amplitude } : null)
+    const phase = () => (spectrumRef.current ? { n: spectrumRef.current.n, values: spectrumRef.current.phase } : null)
+    spectrumPlotsRef.current = [
+      attachSpectrumPlot(amplitudeHost.current, amplitude, 'amplitude'),
+      attachSpectrumPlot(phaseHost.current, phase, 'phase'),
+    ]
+    return () => {
+      spectrumPlotsRef.current.forEach((plot) => plot.remove())
+      spectrumPlotsRef.current = []
+    }
+  }, [])
+
+  // Rango visible del espectro: por defecto de 0 al n del slider; "desde/hasta" solo acercan dentro de ese rango.
+  const spectrumRange = useMemo(() => {
+    const parse = (value: string, fallback: number) => {
+      const number = Number(value)
+      return value.trim() === '' || !Number.isFinite(number) ? fallback : Math.round(number)
+    }
+    const to = Math.min(liveHarmonics, Math.max(0, parse(spectrumTo, liveHarmonics)))
+    const from = Math.min(to, Math.max(0, parse(spectrumFrom, 0)))
+    return { from, to }
+  }, [liveHarmonics, spectrumFrom, spectrumTo])
+
+  useEffect(() => {
+    spectrumRef.current = result?.reconstruction
+      ? buildSpectrum(result.reconstruction, liveHarmonics, spectrumRange.from, spectrumRange.to)
+      : null
+    spectrumPlotsRef.current.forEach((plot) => plot.redraw())
+  }, [result, liveHarmonics, spectrumRange])
 
   useEffect(() => {
     if (!idealHost.current || !reconstructionHost.current || !overlayHost.current) return undefined
@@ -241,6 +294,8 @@ export function TimeDomainPage() {
     setError('')
     setNotice('')
     setResult(null)
+    setSpectrumFrom('')
+    setSpectrumTo('')
     idealRef.current = null
     reconstructionRef.current = null
     redrawPlots()
@@ -577,6 +632,64 @@ export function TimeDomainPage() {
               {renderHarmonicsSlider('harmonics-slider-overlay')}
               <div className="plot-container" ref={overlayHost} />
             </div>
+          </div>
+
+          <div className="plot-section lab-section">
+            <div className="section-title">
+              <span className="mp-icon-chip" aria-hidden="true">
+                <i className="uil uil-chart-bar" />
+              </span>
+              <span>Espectros de frecuencia</span>
+            </div>
+            <p className="section-help">
+              Cada armónico n tiene una amplitud A<sub>n</sub> = √(a<sub>n</sub>² + b<sub>n</sub>²) y una fase φ
+              <sub>n</sub> = −atan2(b<sub>n</sub>, a<sub>n</sub>). En n = 0 va el nivel de continua |a<sub>0</sub>/2|.
+              Se dibujan hasta el n del slider; si A<sub>n</sub> ≈ 0, la fase se toma como 0.
+            </p>
+            <div className="spectrum-range">
+              <span className="spectrum-range-title">Ver armónicos</span>
+              <label htmlFor="spectrum-from">desde n =</label>
+              <input
+                id="spectrum-from"
+                type="number"
+                min={0}
+                max={liveHarmonics}
+                step={1}
+                value={spectrumFrom}
+                placeholder="0"
+                onChange={(e) => setSpectrumFrom(e.target.value)}
+              />
+              <label htmlFor="spectrum-to">hasta n =</label>
+              <input
+                id="spectrum-to"
+                type="number"
+                min={0}
+                max={liveHarmonics}
+                step={1}
+                value={spectrumTo}
+                placeholder={String(liveHarmonics)}
+                onChange={(e) => setSpectrumTo(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-clear mp-press"
+                onClick={() => {
+                  setSpectrumFrom('')
+                  setSpectrumTo('')
+                }}
+              >
+                Ver todo
+              </button>
+              {result?.reconstruction ? (
+                <span className="spectrum-range-note">
+                  Mostrando n = {spectrumRange.from} a {spectrumRange.to}
+                </span>
+              ) : null}
+            </div>
+            <h4 className="plot-title">4. Espectro de amplitud</h4>
+            <div className="plot-container" ref={amplitudeHost} />
+            <h4 className="plot-title">5. Espectro de fase</h4>
+            <div className="plot-container" ref={phaseHost} />
           </div>
 
           {result && expressionReconstruction ? (

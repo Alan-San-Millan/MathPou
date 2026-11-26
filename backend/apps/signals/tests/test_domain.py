@@ -30,6 +30,16 @@ def test_reconstruction_matches_pulso_basico_matlab():
     assert abs(data["phi"][0] + np.pi / 2) < 1e-12
 
 
+def test_phase_is_zero_for_missing_harmonics():
+    # En pulso_basico los armónicos pares no existen (Aₙ = 0); su fase no debe salir como ±π por redondeo.
+    data = reconstruct_pulse_signal([[0, 0], [1, 2], [0, 4]], 10)
+    for n in (2, 4, 6, 8, 10):
+        assert data["magnitudes"][n - 1] < 1e-12
+        assert data["phi"][n - 1] == 0.0
+    for n in (1, 3, 5):
+        assert abs(data["phi"][n - 1] + np.pi / 2) < 1e-12
+
+
 def test_reconstruction_starts_at_t0_and_is_shift_invariant():
     base = reconstruct_pulse_signal([[0, 0], [1, 6], [2, 8], [-1, 10]], 30)
     shifted = reconstruct_pulse_signal([[0, -5], [1, 1], [2, 3], [-1, 5]], 30)

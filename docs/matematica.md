@@ -76,6 +76,32 @@ y dibuja **f_N(t) = a₀/2 + Σₙ₌₁ᴺ [aₙ cos(nω₀t) + bₙ sin(nω₀
 
 Se ven tres gráficas con la misma escala: la ideal (azul oscuro), la reconstrucción (rojo) y ambas superpuestas, donde se aprecia el efecto Gibbs en los saltos.
 
+### Coeficientes en forma simbólica
+
+Debajo de las gráficas se muestran **a₀, aₙ y bₙ** con las **Aₖ** y **tₖ** del usuario sustituidas y **n** como variable (`symbolicCoefficients.ts`): fórmula general → sustitución → resultado simplificado. Como **nω₀tₖ = (2tₖ/T)·nπ**, cada ángulo se escribe como fracción de **nπ**, se reduce módulo **2nπ** (n entero) usando **sin 0 = sin 2nπ = 0**, **cos 0 = cos 2nπ = 1** y **cos nπ = (−1)ⁿ**, y se juntan los términos con el mismo ángulo.
+
+Ejemplo de referencia del asesor (A₁ = 2 en [0, 2), A₂ = −1 en [2, 5), T = 5):
+
+```text
+a₀ = 2/5
+aₙ = 3/(nπ) · sin(4nπ/5)
+bₙ = 3/(nπ) · [1 − cos(4nπ/5)]
+```
+
+### Espectros de amplitud y de fase
+
+Como en `pulso_basico.m`, debajo de la reconstrucción se dibujan dos espectros discretos (tipo `stem`):
+
+```text
+Aₙ = √(aₙ² + bₙ²)          (n ≥ 1)
+φₙ = −atan2(bₙ, aₙ)        (rango −π a π)
+n = 0:  A₀ = |a₀/2|, φ₀ = 0  (nivel de continua)
+```
+
+Si **Aₙ ≈ 0** (el armónico no existe, solo queda ruido de redondeo), se toma **φₙ = 0** para no dibujar picos falsos de ±π; lo hace el servidor, así que la tabla y el Excel muestran lo mismo. Los espectros llegan hasta el **n** del slider, y un rango "desde / hasta" permite acercarse a un grupo de armónicos.
+
+> Diferencias con los MATLAB: `pulso_basico.m` pone **|a₀|** en n = 0 (aquí va **|a₀/2|**, el nivel real de continua) y `tren_n_pulsos.m` usa **−atan(bₙ/aₙ)**, que solo cubre −π/2 a π/2.
+
 ---
 
 ## 2. Dominio de la frecuencia (`/app/frecuencia`)
@@ -115,40 +141,22 @@ Los botones de ejemplo no calculan Fourier al vuelo: cargan pares **(Aₙ, φₙ
 
 ## 3. Ejemplos de series típicas (`/app/ejemplos`)
 
-### Tarjetas 1–4 (reconstrucción en vivo)
+Cada tarjeta **evalúa directamente su fórmula** sumando los primeros **N** términos de la sumatoria (N de 0 a 50, slider) con amplitud **A** (campo, por defecto 1). Periodo fijo **T = 2**, así que **ω₀ = π**; la gráfica cubre dos periodos.
 
-Cada ejemplo parte de una **señal de pulsos de referencia** (amplitudes y tiempos fijos de la tesis). A partir de ella se estiman coeficientes de Fourier y se suma un truncamiento de la serie para dibujar la curva.
+| Ejemplo | Serie |
+|---------|-------|
+| 1. Cuadrada | 4A/π · Σ sin((2n−1)ω₀t)/(2n−1) |
+| 2. Tren de pulsos (τ = T/4) | Aτ/T + 2A/π · Σ (1/n) sin(nπτ/T) cos(nω₀t) |
+| 3. Diente de sierra | A/2 − A/π · Σ sin(nω₀t)/n |
+| 4. Triangular | A/2 − 4A/π² · Σ cos((2n−1)ω₀t)/(2n−1)² |
+| 5. Seno rectificado media onda | A/π + (A/2) sin(ω₀t) − 2A/π · Σ cos(2nω₀t)/(4n²−1) |
+| 6. Seno rectificado onda completa | 2A/π − 4A/π · Σ cos(nω₀t)/(4n²−1) |
 
-Esquema:
+Con N = 0 solo quedan los términos fuera de la sumatoria.
 
-1. Se define el tren de pulsos con vectores **Aₖ** y **tₖ** (incluye el origen).
-2. Periodo **T = tₙ** y **ω₀ = 2π / T**.
-3. Se calcula el término medio **a₀** sumando la contribución de cada tramo de amplitud constante:
+> Correcciones respecto a la versión anterior: en el ejemplo 2 el factor era **2A/T** y debe ser **2A/π**; en el ejemplo 6 el signo de la sumatoria era **+** y debe ser **−**. Antes las gráficas 1–4 salían de pulsos arbitrarios (`EXAMPLE_PULSES`) que no correspondían a cada fórmula, y la 5–6 eran imágenes fijas.
 
-```text
-         N
-a₀ = Σ  (2/T) · Aₖ · (tₖ − tₖ₋₁)
-        k=1
-```
-
-4. Para cada armónico **n = 1, 2, …, 100** se obtienen **aₙ** y **bₙ** a partir de esos mismos tramos (equivalente a integrar **f(t)·cos(n·ω₀·t)** y **f(t)·sin(n·ω₀·t)** sobre un periodo, aprovechando que **f** es constante a trozos).
-5. La gráfica muestra la reconstrucción truncada:
-
-```text
-                    100
-fₙ(t) = a₀/2  +  Σ   [ aₙ·cos(n·ω₀·t) + bₙ·sin(n·ω₀·t) ]
-                   n=1
-```
-
-evaluada en muchos puntos de **t** (típicamente un intervalo del orden de dos periodos, para que se vea la repetición).
-
-**Lectura de la curva:** mientras más armónicos uses, más se acerca la suma a la forma “ideal” del ejemplo (cuadrada, tren rectangular, sierra, triangular). Con pocos armónicos verías bordes redondeados (efecto Gibbs); aquí el truncamiento es alto a propósito para que la figura se lea clara.
-
-> Nota de nombres: en la respuesta del API, la lista llamada `phases` guarda en realidad los **bₙ** del cálculo histórico. No son ángulos **φₙ** del editor de frecuencia.
-
-### Tarjetas 5–6 (figura fija)
-
-Seno rectificado de media onda y de onda completa. Aquí no se recalcula la serie en el servidor: se muestra la **figura de la tesis** junto con la fórmula cerrada clásica (coeficientes ya conocidos en la literatura / apuntes). Sirven como referencia visual, no como simulador interactivo.
+El endpoint `GET /api/signals/examples/<id>/` sigue existiendo en el API, pero el front ya no lo usa.
 
 ---
 
@@ -158,8 +166,7 @@ Seno rectificado de media onda y de onda completa. Aquí no se recalcula la seri
 |---------|--------------------|----------------|
 | Tiempo | Escalera Aₖ, tₖ y N armónicos | Forma de f(t), T, ω₀ y reconstrucción con N armónicos |
 | Frecuencia | Coeficientes Aₙ, φₙ | Suma de armónicos en el tiempo |
-| Ejemplos 1–4 | Pulsos fijos de la tesis | Serie truncada (aₙ, bₙ) |
-| Ejemplos 5–6 | Fórmula clásica | Imagen de referencia |
+| Ejemplos 1–6 | Fórmula clásica, A y N | Serie truncada evaluada desde la fórmula |
 
 Flujo pedagógico típico:
 

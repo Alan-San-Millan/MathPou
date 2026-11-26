@@ -48,12 +48,9 @@ Mates de la reconstrucción: [matematica.md](matematica.md#2-dominio-de-la-frecu
 
 ### `/app/ejemplos` — Galería
 
-| Tarjetas | Fuente |
-|----------|--------|
-| 1–4 | `GET /api/signals/examples/<id>/` + p5 |
-| 5–6 | Imágenes estáticas en `public/img/` |
+Las 6 tarjetas evalúan su propia fórmula en el navegador (`ExamplesPage.tsx`) con p5: campo **A** y slider **N** de 0 a 50 términos, periodo fijo T = 2. Las fórmulas se dibujan con KaTeX (`shared/math/Tex.tsx`). Ya no se usa `GET /api/signals/examples/<id>/` ni las imágenes `public/img/img1–6.png`.
 
-Estilos: `examples.css`. Serie truncada vs figura fija: [matematica.md](matematica.md#3-ejemplos-de-series-típicas-appejemplos).
+Estilos: `examples.css`. Detalle: [matematica.md](matematica.md#3-ejemplos-de-series-típicas-appejemplos).
 
 ## Motion / iconos
 
