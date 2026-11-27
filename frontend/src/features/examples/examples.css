@@ -145,6 +145,11 @@
   margin: 0;
 }
 
+/* Las tarjetas son angostas: la fórmula va más chica para que quepa completa sin scroll. */
+.examples-page .formula .katex {
+  font-size: 0.76em;
+}
+
 .examples-page .example-note {
   margin: 0;
   font-size: 0.85rem;

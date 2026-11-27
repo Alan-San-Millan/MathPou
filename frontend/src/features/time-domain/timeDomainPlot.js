@@ -70,7 +70,9 @@ export function attachTimeDomainPlot(container, getLayers, getBoundsLayers = get
       const boundsLayers = (getBoundsLayers() || []).filter((layer) => layer?.time?.length && layer?.signal?.length)
       const { minX, maxX, minY, maxY } = computeBounds(boundsLayers.length ? boundsLayers : layers)
 
-      const left = 50
+      // Margen izquierdo amplio: los números del eje van alineados a la derecha junto al eje y la
+      // etiqueta "Amplitud" (rotada) queda en el borde sin encimarse con ellos.
+      const left = 64
       const right = p.width - 50
       // Margen superior amplio: arriba a la derecha va el slider de armónicos (HTML) y debajo la leyenda.
       const top = 90
@@ -100,8 +102,10 @@ export function attachTimeDomainPlot(container, getLayers, getBoundsLayers = get
         p.line(left - 5, y, left + 5, y)
         p.noStroke()
         p.fill('#000')
-        p.text(String(v), 18, y)
+        p.textAlign(p.RIGHT, p.CENTER)
+        p.text(String(v), left - 10, y)
       }
+      p.textAlign(p.CENTER, p.CENTER)
       p.textSize(14)
       p.text('Tiempo', p.width / 2, p.height - 12)
       p.push()
