@@ -48,7 +48,7 @@ Mates de la reconstrucción: [matematica.md](matematica.md#2-dominio-de-la-frecu
 
 ### `/app/ejemplos` — Galería
 
-Las 6 tarjetas evalúan su propia fórmula en el navegador (`ExamplesPage.tsx`) con p5: campo **A** y slider **N** de 0 a 50 términos, periodo fijo T = 2. Las fórmulas se dibujan con KaTeX (`shared/math/Tex.tsx`). Ya no se usa `GET /api/signals/examples/<id>/` ni las imágenes `public/img/img1–6.png`.
+Las 6 tarjetas evalúan su propia fórmula en el navegador (`ExamplesPage.tsx`) con p5: amplitud fija **A = 1** y slider **N** de 0 a 50 términos, periodo fijo T = 2. Las fórmulas se dibujan con KaTeX (`shared/math/Tex.tsx`). Ya no se usa `GET /api/signals/examples/<id>/` ni las imágenes `public/img/img1–6.png`.
 
 Estilos: `examples.css`. Detalle: [matematica.md](matematica.md#3-ejemplos-de-series-típicas-appejemplos).
 

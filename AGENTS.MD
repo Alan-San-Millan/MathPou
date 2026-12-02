@@ -24,7 +24,7 @@ Simulador educativo de series de Fourier: pulsos en el tiempo, armónicos en fre
 | `/app` | Conceptos |
 | `/app/tiempo` | Constructor de pulsos + API |
 | `/app/frecuencia` | Editor A₀–A₁₁ (solo cliente) |
-| `/app/ejemplos` | Galería 1–6: cada fórmula graficada en el navegador (A, N) |
+| `/app/ejemplos` | Galería 1–6: cada fórmula graficada en el navegador (A = 1 fija, slider N) |
 
 ---
 

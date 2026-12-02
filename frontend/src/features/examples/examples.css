@@ -172,16 +172,6 @@
   font-weight: 600;
 }
 
-.examples-page .example-controls input[type='number'] {
-  width: 5.5rem;
-  min-height: 38px;
-  padding: 0.35rem 0.55rem;
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius-sm);
-  background: var(--mp-surface);
-  font: inherit;
-}
-
 .examples-page .example-terms {
   flex: 1 1 12rem;
 }

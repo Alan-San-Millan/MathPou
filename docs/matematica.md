@@ -141,7 +141,7 @@ Los botones de ejemplo no calculan Fourier al vuelo: cargan pares **(Aₙ, φₙ
 
 ## 3. Ejemplos de series típicas (`/app/ejemplos`)
 
-Cada tarjeta **evalúa directamente su fórmula** sumando los primeros **N** términos de la sumatoria (N de 0 a 50, slider) con amplitud **A** (campo, por defecto 1). Periodo fijo **T = 2**, así que **ω₀ = π**; la gráfica cubre dos periodos.
+Cada tarjeta **evalúa directamente su fórmula** sumando los primeros **N** términos de la sumatoria (N de 0 a 50, slider) con amplitud fija **A = 1**. Periodo fijo **T = 2**, así que **ω₀ = π**; la gráfica cubre dos periodos.
 
 | Ejemplo | Serie |
 |---------|-------|
@@ -166,7 +166,7 @@ El endpoint `GET /api/signals/examples/<id>/` sigue existiendo en el API, pero e
 |---------|--------------------|----------------|
 | Tiempo | Escalera Aₖ, tₖ y N armónicos | Forma de f(t), T, ω₀ y reconstrucción con N armónicos |
 | Frecuencia | Coeficientes Aₙ, φₙ | Suma de armónicos en el tiempo |
-| Ejemplos 1–6 | Fórmula clásica, A y N | Serie truncada evaluada desde la fórmula |
+| Ejemplos 1–6 | Fórmula clásica, A = 1 fija, N variable | Serie truncada evaluada desde la fórmula |
 
 Flujo pedagógico típico:
 

@@ -12,6 +12,8 @@ const TAU = PERIOD / 4
 const MAX_TERMS = 50
 const DEFAULT_TERMS = 50
 const SAMPLES = 800
+// La amplitud de los ejemplos es fija (A = 1); solo se varía el número de términos N.
+const AMPLITUDE = 1
 
 type Example = {
   id: string
@@ -101,7 +103,7 @@ function sample(example: Example, A: number, N: number): Series {
   return { time, signal }
 }
 
-// Escala vertical fija por (ejemplo, A): se toma de la serie con el máximo de términos para que no salte al mover N.
+// Escala vertical fija por ejemplo: se toma de la serie con el máximo de términos para que no salte al mover N.
 function boundsFor(example: Example, A: number) {
   const { signal } = sample(example, A, MAX_TERMS)
   let minY = Math.min(0, ...signal)
@@ -210,11 +212,9 @@ function ExamplePlot({ series, bounds }: { series: Series; bounds: { minY: numbe
 }
 
 function ExampleCard({ example }: { example: Example }) {
-  const [amplitude, setAmplitude] = useState('1')
   const [terms, setTerms] = useState(DEFAULT_TERMS)
-  const A = Number.isFinite(Number(amplitude)) && amplitude.trim() !== '' ? Number(amplitude) : 1
-  const series = useMemo(() => sample(example, A, terms), [example, A, terms])
-  const bounds = useMemo(() => boundsFor(example, A), [example, A])
+  const series = useMemo(() => sample(example, AMPLITUDE, terms), [example, terms])
+  const bounds = useMemo(() => boundsFor(example, AMPLITUDE), [example])
 
   return (
     <article className="card mp-lift">
@@ -227,16 +227,6 @@ function ExampleCard({ example }: { example: Example }) {
         </div>
         {example.note ? <p className="example-note">{example.note}</p> : null}
         <div className="example-controls">
-          <label htmlFor={`amp-${example.id}`}>
-            A =
-            <input
-              id={`amp-${example.id}`}
-              type="number"
-              step="0.1"
-              value={amplitude}
-              onChange={(e) => setAmplitude(e.target.value)}
-            />
-          </label>
           <label htmlFor={`terms-${example.id}`} className="example-terms">
             <span>
               Términos N = <strong>{terms}</strong>
@@ -270,8 +260,8 @@ export function ExamplesPage() {
           </p>
           <h1>Ejemplos de series típicas</h1>
           <p className="examples-lede">
-            Cada gráfica evalúa su propia fórmula sumando los primeros N términos (de 0 a {MAX_TERMS}). Cambia la
-            amplitud A y mueve N para ver cómo la serie se acerca a la forma ideal. Periodo T = {PERIOD} (ω₀ = π).
+            Cada gráfica evalúa su propia fórmula sumando los primeros N términos (de 0 a {MAX_TERMS}). Mueve N para
+            ver cómo la serie se acerca a la forma ideal. Amplitud A = {AMPLITUDE}, periodo T = {PERIOD} (ω₀ = π).
           </p>
         </header>
         <div className="row mp-stagger">
